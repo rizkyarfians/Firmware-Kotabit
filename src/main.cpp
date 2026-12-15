@@ -29,7 +29,12 @@ String credential(const char* key) {
 void setupPortal() {
   portal = true;
   WiFi.mode(WIFI_AP);
+  // Bench testing only. Leave stored setup and OTA credentials untouched.
+#ifdef KOTABIT_TEST_AP
+  String password = "kotabit1";
+#else
   String password = credential("setup");
+#endif
   if (!password.length() || !WiFi.softAP(device.c_str(), password.c_str())) {
     Serial.println("AP failed");
     return;
