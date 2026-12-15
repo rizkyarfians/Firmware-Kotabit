@@ -19,7 +19,7 @@ python -m platformio device monitor -p COM3 -b 115200
 1. Tekan RST jika log awal terlewat. Catat nama kotabit-xxxxxxxxxxxx dan dua password acak yang berbeda. Jangan membagikan log serial.
 2. Sambungkan HP ke SSID tersebut dengan password Setup AP. Jika portal tidak muncul, buka http://192.168.4.1/ secara manual. Simpan WiFi 2,4 GHz. HP kehilangan internet sementara selama setup.
 3. Kembali ke WiFi rumah. Cek alamat IP di serial. Buka http://NAMA-PERANGKAT.local/api/status atau gunakan IP. mDNS mengiklankan _http._tcp. Router harus mengizinkan komunikasi antarperangkat.
-4. Buka alamat yang sama tanpa /api/status. Masuk dengan user kotabit dan password OTA. Upload .pio/build/servo/firmware.bin. Tunggu restart dan cek program berubah menjadi servo. Lanjutkan upload .pio/build/core/firmware.bin untuk menguji OTA kedua.
+4. Buka alamat yang sama tanpa /api/status. Masuk dengan user kotabit dan password OTA. Upload .pio/build/servo/firmware.bin. Tunggu restart dan cek program berubah menjadi jemuran. Lanjutkan upload .pio/build/core/firmware.bin untuk menguji OTA kedua.
 5. Jika SSID atau password salah, tahan BOOT (GPIO9) selama 5 detik saat board sudah menyala lalu lepaskan. Reset hanya menghapus konfigurasi WiFi. Jika router mati, firmware mencoba tersambung kembali dan program tetap berjalan.
 
 ## Kontrak LAN
@@ -35,7 +35,8 @@ Ganti IP sesuai board. HTTP 200 berarti image diterima untuk restart. Verifikasi
 
 ## Uji meja
 
-- Uji servo MG90S tanpa beban mekanis. Sinyal GPIO3, catu servo eksternal 5 V sesuai spesifikasi unit, GND bersama. Setelah posisi tengah, pulsa bergantian 1300 dan 1700 mikrodetik setiap 2 detik.
+- Uji servo MG90S tanpa beban mekanis. Sinyal GPIO3, catu servo eksternal 5 V sesuai spesifikasi unit, GND bersama. Sensor water level merah memakai VCC 3,3 V, GND bersama, S ke GPIO0. Lepas mekanisme saat uji pertama karena posisi awal 0° (masuk).
+- Build servo menjalankan jemuran otomatis. Setiap 300 ms firmware merata-ratakan 16 sampel ADC 12 bit. Nilai ≥400 menarik jemuran masuk (0°), ≤150 mengeluarkan (90°), 151–399 mempertahankan target terakhir. Servo bergerak 1° per 15 ms pada 50 Hz, rentang pulsa 1000–2000 µs untuk 0–180°. Pantau ADC dan sudut lewat serial 115200. Sensor terlepas dapat menghasilkan nilai acak.
 - Coba POST tanpa kredensial (harapkan 401) dan file teks dengan kredensial (400). Pastikan program sebelumnya masih aktif.
 - Uji restart, putus dan sambungkan router, dua kali OTA, serta reset WiFi. Pastikan nama dan password OTA tetap sama.
 
