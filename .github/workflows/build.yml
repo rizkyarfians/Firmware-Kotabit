@@ -1,0 +1,18 @@
+name: ESP32-C3
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install platformio==6.1.18
+      - run: pio run
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kotabit-ota
+          path: .pio/build/*/firmware.bin
