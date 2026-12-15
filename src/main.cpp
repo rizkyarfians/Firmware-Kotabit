@@ -1,7 +1,7 @@
 #include <Arduino.h>
 #include <WiFi.h>
 #include <DNSServer.h>
-#include <ESPmDNS.h>
+#include <Studio.h>
 #include <WebServer.h>
 #include <Preferences.h>
 #include <Update.h>
@@ -10,9 +10,9 @@
 WebServer http(80);
 DNSServer dns;
 Preferences prefs;
-String device, secret, ssid;
-bool portal = false, online = false, writing = false, complete = false;
-uint32_t retryAt, pressedAt, restartAt, lastChunk;
+String device, secret;
+bool writing = false, complete = false;
+uint32_t restartAt, lastChunk;
 
 // One random per-board password for setup and a separate one for OTA.
 String credential(const char* key) {
@@ -24,50 +24,6 @@ String credential(const char* key) {
            (unsigned long)esp_random(), (unsigned long)esp_random());
   if (!prefs.putString(key, buf)) return "";
   return String(buf);
-}
-
-void setupPortal() {
-  portal = true;
-  WiFi.mode(WIFI_AP);
-  // Bench testing only. Leave stored setup and OTA credentials untouched.
-#ifdef KOTABIT_TEST_AP
-  String password = "kotabit1";
-#else
-  String password = credential("setup");
-#endif
-  if (!password.length() || !WiFi.softAP(device.c_str(), password.c_str())) {
-    Serial.println("AP failed");
-    return;
-  }
-  Serial.printf("Setup AP: %s  Password: %s\n", device.c_str(), password.c_str());
-  dns.start(53, "*", WiFi.softAPIP());
-  http.on("/", HTTP_GET, [] {
-    http.send(200, "text/html", R"html(
-      <meta name=viewport content="width=device-width,initial-scale=1">
-      <h2>Kotabit WiFi</h2><form method=post action=/wifi>
-      <label>SSID 2.4 GHz <input name=s required maxlength=32></label><p>
-      <label>Password <input type=password name=p maxlength=63></label><p>
-      <button>Simpan dan restart</button></form>)html");
-  });
-  http.on("/wifi", HTTP_POST, [] {
-    String s = http.arg("s"), p = http.arg("p");
-    if (!s.length() || s.length() > 32 || p.length() > 63 ||
-        (p.length() && p.length() < 8)) {
-      http.send(400, "text/plain", "Periksa SSID dan password.");
-      return;
-    }
-    if (!prefs.putString("pwd", "!" + p) || !prefs.putString("ssid", s)) {
-      http.send(500, "text/plain", "Gagal menyimpan.");
-      return;
-    }
-    http.send(200, "text/plain", "Tersimpan. Kembali ke WiFi rumah.");
-    restartAt = millis() + 1000;
-  });
-  http.onNotFound([] {
-    http.sendHeader("Location", "http://192.168.4.1/");
-    http.send(302, "text/plain", "");
-  });
-  http.begin();
 }
 
 bool authorized() {
@@ -112,50 +68,113 @@ void finishUpload() {
   restartAt = millis() + 1000;
 }
 
+
+void statusJson() {
+  using namespace UserProgram;
+  char body[360];
+  snprintf(body, sizeof(body),
+    R"({"device":"%s","ip":"192.168.4.1","program":"jemuran","adc":%d,"angle":%d,"target":%d,"wet":%u,"dry":%u,"inside":%u,"outside":%u,"speed":%u,"rules":%u})",
+    device.c_str(), adc, angle, target, program.wet, program.dry, program.inside,
+    program.outside, program.speed, program.rules);
+  http.sendHeader("Cache-Control", "no-store");
+  http.send(200, "application/json", body);
+}
+
+bool numberArg(const char* key, uint16_t& out) {
+  String value = http.arg(key);
+  if (!value.length() || value.length() > 4) return false;
+  for (size_t i = 0; i < value.length(); i++)
+    if (value[i] < '0' || value[i] > '9') return false;
+  out = value.toInt();
+  return true;
+}
+
+void saveProgram() {
+  using namespace UserProgram;
+  Program next{};
+  if (http.header("X-Kotabit") != "studio" ||
+      !numberArg("wet", next.wet) || !numberArg("dry", next.dry) ||
+      !numberArg("inside", next.inside) || !numberArg("outside", next.outside) ||
+      !numberArg("speed", next.speed) || !numberArg("rules", next.rules) || !next.valid()) {
+    http.send(400, "text/plain", "Periksa blok dan batas sensor.");
+    return;
+  }
+  if (prefs.putBytes("program1", &next, sizeof(next)) != sizeof(next)) {
+    http.send(500, "text/plain", "Gagal menyimpan program.");
+    return;
+  }
+  program = next;
+  statusJson();
+}
+
+template<size_t N>
+void asset(const char* mime, const unsigned char (&bytes)[N]) {
+  http.sendHeader("Content-Encoding", "gzip");
+  http.sendHeader("Cache-Control", "no-cache");
+  http.send_P(200, mime, reinterpret_cast<const char*>(bytes), N);
+}
+
 void setupRoutes() {
-  http.on("/api/status", HTTP_GET, [] {
-    http.send(200, "application/json", String("{\"device\":\"") + device +
-      "\",\"program\":\"" + UserProgram::name + "\",\"ip\":\"" +
-      WiFi.localIP().toString() + "\"}");
-  });
-  http.on("/", HTTP_GET, [] {
+  const char* keys[] = {"X-Kotabit"};
+  http.collectHeaders(keys, 1);
+  http.on("/", HTTP_GET, [] { asset("text/html; charset=utf-8", studio); });
+  http.on("/blockly.js", HTTP_GET, [] { asset("application/javascript", blockly); });
+  http.on("/license", HTTP_GET, [] { asset("text/plain", licenseText); });
+  http.on("/api/status", HTTP_GET, statusJson);
+  http.on("/api/program", HTTP_POST, saveProgram);
+  http.on("/ota", HTTP_GET, [] {
     if (!authorized()) return http.requestAuthentication();
     http.send(200, "text/html", R"html(
-      <h2>Kotabit OTA</h2><a href=/api/status>Status</a>
+      <meta name=viewport content="width=device-width,initial-scale=1">
+      <h2>Kotabit OTA</h2><a href="/">Studio</a>
       <form method=post action=/api/ota enctype=multipart/form-data>
       <input type=file name=firmware accept=.bin required>
       <button>Upload firmware</button></form>)html");
   });
   http.on("/api/ota", HTTP_POST, finishUpload, receiveFile);
+  http.onNotFound([] {
+    if (http.uri().startsWith("/api/") || http.uri().startsWith("/media/")) {
+      http.send(404, "text/plain", "");
+      return;
+    }
+    http.sendHeader("Location", "http://192.168.4.1/");
+    http.send(302, "text/plain", "");
+  });
 }
 
 void setup() {
   Serial.begin(115200);
-  pinMode(9, INPUT_PULLUP);
   delay(1200);
   WiFi.persistent(false);
   WiFi.mode(WIFI_STA);
   device = "kotabit-" + WiFi.macAddress();
+  WiFi.mode(WIFI_AP);
   device.replace(":", "");
   device.toLowerCase();
   if (!prefs.begin("kotabit", false)) {
     Serial.println("NVS failed");
     return;
   }
-  secret = credential("ota");
-  Serial.printf("%s.local  OTA user: kotabit  Password: %s\n",
-                device.c_str(), secret.c_str());
-  ssid = prefs.getString("ssid", "");
+  UserProgram::Program saved{};
+  if (prefs.getBytesLength("program1") == sizeof(saved) &&
+      prefs.getBytes("program1", &saved, sizeof(saved)) == sizeof(saved) && saved.valid())
+    UserProgram::program = saved;
   UserProgram::begin();
-  if (!ssid.length()) {
-    setupPortal();
+  secret = credential("ota");
+#ifdef KOTABIT_TEST_AP
+  String password = "kotabit1";
+#else
+  String password = credential("setup");
+#endif
+  if (!password.length() || !WiFi.softAP(device.c_str(), password.c_str())) {
+    Serial.println("AP failed");
     return;
   }
+  Serial.printf("Studio AP: %s Password: %s\nOTA user: kotabit Password: %s\n",
+                device.c_str(), password.c_str(), secret.c_str());
+  dns.start(53, "*", WiFi.softAPIP());
   setupRoutes();
-  WiFi.setAutoReconnect(true);
-  String pass = prefs.getString("pwd", "!").substring(1);
-  WiFi.begin(ssid.c_str(), pass.c_str());
-  retryAt = millis();
+  http.begin();
 }
 
 void loop() {
@@ -165,51 +184,16 @@ void loop() {
     delay(1);
     return;
   }
-  if (digitalRead(9) == HIGH) pressedAt = 0;
-  else if (!pressedAt) pressedAt = now;
-  else if (now - pressedAt >= 5000) {
-    cancelUpload();
-    prefs.remove("ssid");
-    prefs.remove("pwd");
-    Serial.println("WiFi reset. Release BOOT.");
-    while (digitalRead(9) == LOW) delay(10);
-    ESP.restart();
-  }
-  static uint32_t lastStatus = 0;
+  if (writing && now - lastChunk > 30000) cancelUpload();
+  static uint32_t lastStatus;
   if (now - lastStatus >= 10000) {
     lastStatus = now;
-    if (portal) {
-      Serial.printf("[SETUP] SSID=%s IP=%s clients=%u uptime=%lus\n",
-                    device.c_str(), WiFi.softAPIP().toString().c_str(),
-                    (unsigned)WiFi.softAPgetStationNum(), (unsigned long)(now / 1000));
-    } else {
-      Serial.printf("[WiFi] %s IP=%s\n", WiFi.status() == WL_CONNECTED ? "connected" : "offline",
-                    WiFi.localIP().toString().c_str());
-    }
+    Serial.printf("[STUDIO] %s http://192.168.4.1 clients=%u ADC=%d angle=%d speed=%u\n",
+                  device.c_str(), (unsigned)WiFi.softAPgetStationNum(), UserProgram::adc,
+                  UserProgram::angle, UserProgram::program.speed);
   }
-  if (portal) {
-    dns.processNextRequest();
-    http.handleClient();
-  } else if (ssid.length()) {
-    bool connected = WiFi.status() == WL_CONNECTED;
-    if (connected && !online) {
-      Serial.println(WiFi.localIP());
-      if (MDNS.begin(device.c_str())) MDNS.addService("http", "tcp", 80);
-      http.begin();
-    } else if (!connected && online) {
-      cancelUpload();
-      http.stop();
-      MDNS.end();
-      retryAt = now;
-    }
-    online = connected;
-    if (writing && now - lastChunk > 30000) cancelUpload();
-    if (online) http.handleClient();
-    else if (now - retryAt >= 20000) {
-      retryAt = now;
-      WiFi.reconnect();
-    }
-  }
-  if (!writing && !restartAt) UserProgram::tick(now, !portal);
+  dns.processNextRequest();
+  http.handleClient();
+  if (!writing && !restartAt) UserProgram::tick(millis());
   delay(1);
 }

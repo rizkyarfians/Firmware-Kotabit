@@ -1,47 +1,49 @@
-# Kotabit Core V1 · ESP32-C3 Super Mini
+# Kotabit Studio · Jemuran otomatis
 
-Prototipe LAN untuk flash awal via USB dan update aplikasi lewat WiFi. Target 4 MB flash, dua slot OTA, Arduino ESP32 2.x via PlatformIO. Kedua environment memakai src/main.cpp yang sama. Ganti logika pengguna di src/UserProgram.h. Pastikan tick cepat dan tidak memblokir loop.
+ESP32-C3 Super Mini 4 MB menjalankan titik akses lokal, Blockly dan pengendali MG90S. HP hanya perlu browser. Tidak perlu WiFi rumah, akun, compiler cloud atau internet saat bermain.
 
-## Flash pertama di Windows PowerShell
+## Jalankan
 
-Pasang Python dan driver USB bila perlu. Tutup monitor lain saat upload. Sesuaikan COM3 dengan hasil device list.
+Untuk upgrade dari Kotabit Core dengan dua slot OTA default, unggah firmware.bin dari halaman OTA yang lama. Alternatif USB dari PowerShell di folder proyek (ubah COM7 bila perlu):
 
 ```powershell
-git clone https://github.com/rizkyarfians/Firmware-Kotabit.git
-cd Firmware-Kotabit
+git pull --ff-only origin main
 python -m pip install platformio
-python -m platformio device list
-python -m platformio run
-python -m platformio run -e core -t upload --upload-port COM3
-python -m platformio device monitor -p COM3 -b 115200
+python -m platformio run -t upload --upload-port COM7
+python -m platformio device monitor -p COM7 -b 115200
 ```
 
-1. Tekan RST jika log awal terlewat. Catat nama kotabit-xxxxxxxxxxxx dan dua password acak yang berbeda. Jangan membagikan log serial.
-2. Sambungkan HP ke SSID tersebut dengan password Setup AP. Jika portal tidak muncul, buka http://192.168.4.1/ secara manual. Simpan WiFi 2,4 GHz. HP kehilangan internet sementara selama setup.
-3. Kembali ke WiFi rumah. Cek alamat IP di serial. Buka http://NAMA-PERANGKAT.local/api/status atau gunakan IP. mDNS mengiklankan _http._tcp. Router harus mengizinkan komunikasi antarperangkat.
-4. Buka alamat yang sama tanpa /api/status. Masuk dengan user kotabit dan password OTA. Upload .pio/build/servo/firmware.bin. Tunggu restart dan cek program berubah menjadi jemuran. Lanjutkan upload .pio/build/core/firmware.bin untuk menguji OTA kedua.
-5. Jika SSID atau password salah, tahan BOOT (GPIO9) selama 5 detik saat board sudah menyala lalu lepaskan. Reset hanya menghapus konfigurasi WiFi. Jika router mati, firmware mencoba tersambung kembali dan program tetap berjalan.
+Tutup Serial Monitor lain sebelum upload. Tidak perlu erase. Untuk build pertama komputer perlu internet. tools/embed.py mengambil Blockly 12.3.1 dari npm dan memeriksa SHA-256. Arsip disimpan dalam .pio/kotabit. File HTML, Blockly, terjemahan dan lisensi dikompresi ke dalam firmware. Tidak ada upload filesystem terpisah.
 
-## Kontrak LAN
+1. Hubungkan HP ke SSID kotabit-xxxxxxxxxxxx. Password uji **kotabit1**. Lupakan profil lama jika password sebelumnya tersimpan. Pilih tetap terhubung tanpa internet.
+2. Jika portal tidak muncul atau browser portal membatasi skrip, buka **http://192.168.4.1/** di Chrome atau Safari.
+3. Ketuk angka untuk mengubah ambang ADC dan sudut. Geser slider atau ubah angka pada blok kecepatan. Blok Mulai memeriksa aturan aktif setiap 300 ms. Urutan tampilan disimpan. Kondisi basah dan kering saling eksklusif, jadi menukar urutannya tidak membalik arah gerakan.
+4. Untuk menghilangkan aturan, pilih blok lalu Hapus blok. Tombol tambah muncul untuk blok yang dihapus. Sambungkan semua blok ke Mulai, dengan satu blok kecepatan dan minimal satu aturan sensor.
+5. Tekan **Simpan & jalankan** untuk menyimpan di NVS dan menerapkan tanpa restart. Atur ulang hanya memulihkan draf awal sampai disimpan. Matikan dan hidupkan untuk memeriksa persistensi.
 
-- GET /api/status mengembalikan device, program, ip tanpa autentikasi.
-- POST /api/ota menerima satu bagian multipart/form-data bernama firmware dengan HTTP Basic. Contoh PowerShell berikut meminta password secara interaktif.
+## Perangkat
 
-```powershell
-curl.exe -u kotabit -F "firmware=@.pio/build/servo/firmware.bin" http://192.168.1.42/api/ota
+- Sensor water level merah ke GPIO0, VCC 3,3 V. ADC 12 bit, rata-rata 16 sampel. Default ≥400 masuk 0°, ≤150 keluar 90°, 151–399 tahan target.
+- Sinyal MG90S ke GPIO3. Catu servo eksternal 5 V sesuai spesifikasi unit dan GND bersama. Mulai tanpa beban dan batasi sudut sesuai mekanisme. Saat boot posisi perintah awal mengikuti sudut masuk. Pulsa 1000–2000 µs, 50 Hz.
+- Kecepatan perintah 10–180°/detik, bawaan 67°/detik. Grafik dan sudut menunjukkan perintah. Gerakan aktual dipengaruhi beban dan interval loop.
+- Program tetap berjalan saat HP putus. Saat boot firmware selalu membuka AP. Kredensial WiFi rumah lama diabaikan. BOOT tidak diperlukan untuk pairing.
+
+## API dan batas MVP
+
+GET /api/status untuk telemetri. POST /api/program menerima form URL-encoded dengan header X-Kotabit bernilai studio. Field wet, dry, inside, outside, speed dan rules. Dua bit terbawah rules menyalakan aturan basah dan kering. Nilai rules >> 2 menyimpan urutan wds, wsd, dws, dsw, swd atau sdw (w basah, d kering, s kecepatan). Program berupa parameter tervalidasi untuk jemuran. Belum ada eksekusi kode bebas, variabel atau loop bersarang.
+
+Halaman /ota memakai user kotabit dan password OTA acak dari serial. Gunakan hanya image aplikasi yang tepercaya. HTTP lokal tanpa TLS dan tanpa rollback otomatis. Semua klien AP dapat mengganti program jemuran, penyimpanan terakhir berlaku. Gunakan hanya untuk uji terkontrol. Untuk password AP per unit, hapus flag -DKOTABIT_TEST_AP dan build ulang. Jangan sebarkan log serial.
+
+## Pengujian
+
+```sh
+g++ -std=c++11 -Itests -Isrc tests/motion.cpp -o /tmp/motion && /tmp/motion
+python tools/embed.py
+python -m pip install playwright
+python -m playwright install chromium
+python tests/studio.py
 ```
 
-Ganti IP sesuai board. HTTP 200 berarti image diterima untuk restart. Verifikasi boot melalui status. Gunakan hanya firmware aplikasi hasil build proyek ini. Jangan upload bootloader, tabel partisi, atau merged image.
+Uji browser memakai respons API simulasi. Verifikasi pada hardware mencakup portal, OTA berulang, pembacaan basah/kering, sudut, dan persistensi setelah daya diputus.
 
-## Uji meja
-
-- Uji servo MG90S tanpa beban mekanis. Sinyal GPIO3, catu servo eksternal 5 V sesuai spesifikasi unit, GND bersama. Sensor water level merah memakai VCC 3,3 V, GND bersama, S ke GPIO0. Lepas mekanisme saat uji pertama karena posisi awal 0° (masuk).
-- Build servo menjalankan jemuran otomatis. Setiap 300 ms firmware merata-ratakan 16 sampel ADC 12 bit. Nilai ≥400 menarik jemuran masuk (0°), ≤150 mengeluarkan (90°), 151–399 mempertahankan target terakhir. Servo bergerak 1° per 15 ms pada 50 Hz, rentang pulsa 1000–2000 µs untuk 0–180°. Pantau ADC dan sudut lewat serial 115200. Sensor terlepas dapat menghasilkan nilai acak.
-- Coba POST tanpa kredensial (harapkan 401) dan file teks dengan kredensial (400). Pastikan program sebelumnya masih aktif.
-- Uji restart, putus dan sambungkan router, dua kali OTA, serta reset WiFi. Pastikan nama dan password OTA tetap sama.
-
-## Batas prototipe
-
-Gunakan LAN uji tepercaya saja. HTTP Basic tidak mengenkripsi password atau firmware. Jangan membuka port ke internet. Belum ada verifikasi tanda tangan image atau rollback otomatis untuk aplikasi yang gagal boot. Siapkan USB untuk recovery. Siapa pun dengan akses serial dapat membaca password. Distribusi kredensial untuk pembeli belum dirancang.
-
-Halaman lokal hanya untuk uji OTA. Editor Blockly, compiler cloud, pencarian dari aplikasi, dan akses lintas origin website belum diimplementasikan. Artefak CI hanya untuk OTA setelah flash awal.
+Blockly © Google LLC dan kontributor. Lisensi Apache 2.0 tersedia di web/Blockly-LICENSE.txt dan /license.

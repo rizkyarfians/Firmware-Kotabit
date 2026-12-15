@@ -1,0 +1,920 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Kotabit • Studio Jemuran</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        --ink: #182847;
+        --muted: #596a81;
+        --line: #dce3ee;
+        color: var(--ink);
+        margin: 0;
+        background: #f4f6fa;
+        font:
+          15px system-ui,
+          sans-serif;
+      }
+      button,
+      a,
+      input {
+        font: inherit;
+      }
+      button,
+      a {
+        touch-action: manipulation;
+      }
+      button {
+        background: white;
+        border: 1px solid var(--line);
+        padding: 10px 14px;
+        border-radius: 12px;
+        font-weight: 650;
+        color: inherit;
+        cursor: pointer;
+      }
+      button:hover {
+        filter: brightness(0.96);
+      }
+      button:disabled {
+        opacity: 0.55;
+        cursor: auto;
+      }
+      header,
+      .row,
+      footer,
+      .actions,
+      .brand,
+      .pill,
+      .title {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .row,
+      header,
+      footer,
+      .title {
+        justify-content: space-between;
+      }
+      header {
+        background: white;
+        border-bottom: 1px solid var(--line);
+        padding: 15px max(4vw, calc(50vw - 600px));
+      }
+      .brand {
+        font-size: 25px;
+        letter-spacing: -1.2px;
+        font-weight: 850;
+      }
+      .brand span {
+        color: #ed682f;
+      }
+      .brand svg {
+        width: 36px;
+        height: 36px;
+      }
+      .pill {
+        font-size: 13px;
+        font-weight: 650;
+        color: #65738b;
+        background: #f1f4f8;
+        padding: 8px 13px;
+        border-radius: 25px;
+      }
+      .pill:before {
+        content: "";
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: currentColor;
+      }
+      .ok {
+        background: #def8ed;
+        color: #107454;
+      }
+      main {
+        width: min(92%, 1200px);
+        margin: auto;
+      }
+      .title {
+        margin: 26px 0 20px;
+        flex-wrap: wrap;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(24px, 3vw, 32px);
+        letter-spacing: -1px;
+      }
+      h2 {
+        font-size: 17px;
+        letter-spacing: -0.4px;
+      }
+      small,
+      footer,
+      p {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      p {
+        margin-top: 5px;
+      }
+      .primary {
+        background: #334fe0;
+        border-color: #334fe0;
+        color: white;
+        padding: 13px 21px;
+        box-shadow: 0 4px 0 #2137a7;
+      }
+      .primary:active {
+        transform: translateY(2px);
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 344px;
+        gap: 20px;
+      }
+      .card {
+        border-radius: 21px;
+        background: white;
+        border: 1px solid var(--line);
+        box-shadow: 0 4px 12px #18284706;
+        overflow: hidden;
+      }
+      .bar,
+      .pad {
+        padding: 18px 21px;
+      }
+      .bar {
+        border-bottom: 1px solid var(--line);
+      }
+      .tools {
+        display: flex;
+        gap: 7px;
+        flex-wrap: wrap;
+        margin-top: 14px;
+      }
+      .tools button {
+        padding: 8px 11px;
+        font-size: 13px;
+        border: 0;
+      }
+      .wet {
+        color: #2256bf;
+        background: #e5eeff;
+      }
+      .dry {
+        color: #ab4b0c;
+        background: #ffeddf;
+      }
+      .speed {
+        color: #6a37b5;
+        background: #f1e8ff;
+      }
+      #board {
+        height: 410px;
+        position: relative;
+        background: radial-gradient(#dae2ef 1px, transparent 1.4px) 0 0/18px
+          18px;
+      }
+      .blocklySvg {
+        background: transparent !important;
+      }
+      .blocklyMainBackground {
+        stroke: none !important;
+      }
+      .blocklyText {
+        font-family: system-ui, sans-serif !important;
+        font-weight: 600 !important;
+      }
+      .foot {
+        border-top: 1px solid var(--line);
+        padding: 12px 18px;
+        min-height: 60px;
+        gap: 8px;
+      }
+      .square {
+        padding: 5px;
+        width: 34px;
+        font-size: 16px;
+      }
+      .actions {
+        gap: 6px;
+      }
+      .panel {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .scene {
+        background: #dff3ff;
+        display: block;
+        width: 100%;
+      }
+      .num {
+        font-weight: 750;
+        font-size: 25px;
+        letter-spacing: -0.7px;
+        font-variant-numeric: tabular-nums;
+      }
+      .tag {
+        font-size: 12px;
+        letter-spacing: 0.8px;
+        font-weight: 750;
+        color: #66748e;
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        margin-top: 15px;
+      }
+      .stats div + div {
+        border-left: 1px solid var(--line);
+        padding-left: 20px;
+      }
+      .track {
+        height: 7px;
+        background: #e6ebf3;
+        border-radius: 8px;
+        margin: 12px 0 3px;
+        overflow: hidden;
+      }
+      #level {
+        height: 100%;
+        background: #2887ec;
+        width: 0;
+        transition: width 0.3s;
+      }
+      input[type="range"] {
+        width: 100%;
+        accent-color: #7644cb;
+        margin: 17px 0 4px;
+        height: 25px;
+      }
+      .read {
+        font-weight: 750;
+        color: #7036bc;
+      }
+      .sub {
+        margin-top: 14px;
+        padding: 10px 12px;
+        background: #f6f4ff;
+        border-radius: 10px;
+        font-size: 13px;
+        color: #513699;
+      }
+      footer {
+        margin: 18px 0 30px;
+        flex-wrap: wrap;
+      }
+      a {
+        color: inherit;
+      }
+      #msg {
+        font-weight: 600;
+        max-width: 580px;
+      }
+      #msg.error {
+        color: #b32e27;
+      }
+      #line {
+        transition: transform 0.55s ease;
+      }
+      #state {
+        font-weight: 700;
+        color: #2256bf;
+      }
+      .mobile {
+        display: none;
+      }
+      @media (max-width: 890px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+        .panel {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          align-items: start;
+        }
+        #board {
+          height: 340px;
+        }
+        .title {
+          margin: 17px 0;
+        }
+        .bar {
+          padding: 14px;
+        }
+        .title .actions {
+          display: none;
+        }
+        .mobile {
+          display: flex;
+          position: sticky;
+          bottom: 0;
+          background: #f4f6fa;
+          z-index: 5;
+          justify-content: space-between;
+          padding: 11px 0 16px;
+          gap: 12px;
+        }
+        .mobile .primary {
+          flex: 1;
+        }
+        .pill {
+          font-size: 11px;
+        }
+        .brand {
+          font-size: 22px;
+        }
+      }
+      @media (max-width: 570px) {
+        .panel {
+          display: flex;
+        }
+        .panel .card {
+          width: 100%;
+        }
+        .panel .card:last-child {
+          order: -1;
+        }
+        .tools button {
+          padding: 8px;
+          font-size: 12px;
+        }
+        .bar .row small {
+          display: none;
+        }
+        #board {
+          height: 300px;
+        }
+        .pad {
+          padding: 15px 17px;
+        }
+        .foot {
+          padding: 10px 12px;
+        }
+        footer {
+          margin: 14px 0;
+        }
+        .title p {
+          font-size: 12px;
+        }
+        header {
+          padding: 10px 4%;
+        }
+        .layout {
+          gap: 14px;
+        }
+        .scene {
+          max-height: 155px;
+        }
+      }
+      #tip {
+        margin-right: auto;
+      }
+      .tools {
+        align-items: center;
+      }
+      #remove {
+        background: #f3f5fa;
+        color: #41516b;
+      }
+      .blocklyScrollbarHandle {
+        opacity: 0.4;
+      }
+      @media (max-width: 480px) {
+        #tip {
+          font-size: 12px;
+        }
+        .tools:has([data-add]:not([hidden])) #tip {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <svg viewBox="0 0 40 40" aria-hidden="true">
+          <rect x="1" y="1" width="38" height="38" rx="12" fill="#344fe0" />
+          <path d="M10 10h7v9l8-9h8L23 21l10 10h-9l-7-8v8h-7z" fill="white" />
+          <circle cx="32" cy="7" r="5" fill="#ff9141" />
+        </svg>
+        <div>Kota<span>bit</span></div>
+      </div>
+      <div class="pill" id="connection">Menyambungkan…</div>
+    </header>
+    <main>
+      <section class="title">
+        <div>
+          <h1>Jemuran otomatis</h1>
+          <p id="msg" role="status">Memuat program dari perangkat…</p>
+        </div>
+        <div class="actions">
+          <button class="reset">Atur ulang</button
+          ><button class="primary save" disabled>
+            ▶　Simpan &amp; jalankan
+          </button>
+        </div>
+      </section>
+      <div class="layout">
+        <section class="card">
+          <div class="bar">
+            <div class="row">
+              <h2>Ruang blok</h2>
+              <small>Geser blok untuk menyusun aturan</small>
+            </div>
+            <div class="tools">
+              <small id="tip">Ketuk angka untuk mengubah</small
+              ><button class="wet" data-add="wet">+ Saat basah</button
+              ><button class="dry" data-add="dry">+ Saat kering</button
+              ><button class="speed" data-add="speed">+ Kecepatan</button
+              ><button id="remove" disabled>Hapus blok</button>
+            </div>
+          </div>
+          <div id="board"></div>
+          <div class="row foot">
+            <small id="hint">Sambungkan blok di bawah “Mulai”.</small>
+            <div class="actions">
+              <button class="square" id="minus" aria-label="Perkecil">−</button
+              ><button class="square" id="fit" aria-label="Rapikan blok">
+                ⊡</button
+              ><button class="square" id="plus" aria-label="Perbesar">+</button>
+            </div>
+          </div>
+        </section>
+        <aside class="panel">
+          <section class="card">
+            <svg
+              viewBox="0 0 340 148"
+              class="scene"
+              role="img"
+              aria-label="Ilustrasi posisi jemuran berdasarkan perintah servo"
+            >
+              <circle cx="276" cy="40" r="23" fill="#ffca50" />
+              <g fill="white">
+                <path
+                  d="M11 48q0-10 12-10q7-24 26-7q17-4 18 17zM184 29q1-9 12-8q9-20 23 0q10 0 11 8z"
+                />
+              </g>
+              <path
+                d="M0 114Q77 65 174 121Q250 74 340 108V150H0"
+                fill="#9bdccb"
+              />
+              <path
+                d="M0 131Q90 102 181 134Q284 94 340 122V150H0"
+                fill="#54b69b"
+              />
+              <path
+                d="M30 135V60M301 135V60"
+                stroke="#435682"
+                stroke-width="7"
+                stroke-linecap="round"
+              />
+              <path
+                d="M30 64Q159 79 301 64"
+                fill="none"
+                stroke="#324361"
+                stroke-width="2"
+              />
+              <g id="line">
+                <path
+                  d="M105 68l-17 8 7 13 7-4v28h36V85l7 4 7-13-18-8q-13 17-29 0"
+                  fill="#4365de"
+                />
+                <path d="M160 70h33v43h-33z" fill="#ff8263" />
+                <path
+                  d="M160 100h33m-33 6h33"
+                  stroke="white"
+                  stroke-width="3"
+                />
+                <path
+                  d="M110 65v9m21-9v9m34-8v9m22-9v9"
+                  stroke="#925029"
+                  stroke-width="4"
+                />
+              </g>
+              <path d="M0 52h78v82H0" fill="#ffe4ba" />
+              <path d="M0 43h76l15 17H0" fill="#ee7955" />
+              <path d="M20 135V77h38v58" fill="#98604c" />
+              <circle cx="50" cy="105" r="3" fill="#ffdf90" />
+            </svg>
+            <div class="pad">
+              <div class="row">
+                <h2>Monitor perangkat</h2>
+                <span id="state">—</span>
+              </div>
+              <div class="stats">
+                <div>
+                  <span class="tag">SENSOR AIR</span>
+                  <div class="num" id="adc">—</div>
+                  <small>ADC · GPIO 0</small>
+                </div>
+                <div>
+                  <span class="tag">SERVO</span>
+                  <div class="num" id="angle">—</div>
+                  <small id="target">MG90S · GPIO 3</small>
+                </div>
+              </div>
+              <div class="track"><div id="level"></div></div>
+            </div>
+          </section>
+          <section class="card pad">
+            <div class="row">
+              <h2>Kecepatan servo</h2>
+              <span class="read" id="speedLabel">67°/s</span>
+            </div>
+            <input
+              disabled
+              type="range"
+              min="10"
+              max="180"
+              value="67"
+              id="rate"
+              aria-label="Kecepatan servo dalam derajat per detik"
+            />
+            <div class="row">
+              <small>Pelan · 10°/s</small><small>Cepat · 180°/s</small>
+            </div>
+            <div class="sub" id="duration"></div>
+            <p>
+              Sudut dan waktu adalah estimasi perintah, tanpa sensor posisi.
+            </p>
+          </section>
+        </aside>
+      </div>
+      <footer>
+        <span id="device">Kotabit Studio · Lokal</span>
+        <div>
+          <a href="/ota">Pembaruan OTA</a>　<a href="/license"
+            >Lisensi Blockly</a
+          >
+        </div>
+      </footer>
+      <div class="mobile">
+        <button class="reset">Atur ulang</button
+        ><button class="primary save" disabled>
+          ▶　Simpan &amp; jalankan
+        </button>
+      </div>
+    </main>
+    <script src="/blockly.js"></script>
+    <script>
+      const $ = (id) => document.getElementById(id),
+        all = (q) => Array.from(document.querySelectorAll(q));
+      const defaults = {
+        wet: 400,
+        dry: 150,
+        inside: 0,
+        outside: 90,
+        speed: 67,
+        rules: 3,
+      };
+      const orders = ["wds", "wsd", "dws", "dsw", "swd", "sdw"],
+        types = { w: "wet", d: "dry", s: "speed" };
+      let live = false,
+        loaded = false,
+        saving = false,
+        selected = null,
+        saved = "",
+        dirty = false;
+      const number = (name, value, max, min = 0) => ({
+        type: "field_number",
+        name,
+        value,
+        min,
+        max,
+        precision: 1,
+      });
+      const rule = (type, colour, message0, args0) => ({
+        type,
+        colour,
+        message0,
+        args0,
+        previousStatement: null,
+        nextStatement: null,
+      });
+      Blockly.defineBlocksWithJsonArray([
+        {
+          type: "start",
+          message0: "▶  Mulai  •  cek tiap 300 ms",
+          colour: "#136f61",
+          nextStatement: null,
+          hat: "cap",
+        },
+        rule("wet", "#285cc9", "Basah  ≥ %1   →   Masuk %2 °", [
+          number("wet", 400, 4095),
+          number("inside", 0, 180),
+        ]),
+        rule("dry", "#bf5613", "Kering  ≤ %1   →   Keluar %2 °", [
+          number("dry", 150, 4095),
+          number("outside", 90, 180),
+        ]),
+        rule("speed", "#7644c6", "Kecepatan servo  %1 °/s", [
+          number("speed", 67, 180, 10),
+        ]),
+      ]);
+      const ws = Blockly.inject("board", {
+        renderer: "zelos",
+        sounds: false,
+        media: "/media/",
+        trashcan: false,
+        move: { scrollbars: true, drag: true, wheel: false },
+        zoom: {
+          controls: false,
+          pinch: true,
+          startScale: 1,
+          maxScale: 1.6,
+          minScale: 0.45,
+        },
+        disable: true,
+      });
+      const get = (t) => ws.getBlocksByType(t, false)[0];
+      function create(type, data) {
+        const b = ws.newBlock(type);
+        if (type === "start") {
+          b.setDeletable(false);
+          b.setMovable(false);
+        }
+        b.setEditable(true);
+        for (const key of Object.keys(defaults))
+          if (b.getField(key)) b.setFieldValue(data[key], key);
+        b.initSvg();
+        b.render();
+        return b;
+      }
+      function tail() {
+        let b = get("start");
+        while (b.getNextBlock()) b = b.getNextBlock();
+        return b;
+      }
+      function fit() {
+        if (!get("start")) return;
+        Blockly.svgResize(ws);
+        const box = ws.getBlocksBoundingBox();
+        ws.setScale(
+          Math.min(
+            1.42,
+            ($("board").clientWidth - 50) / Math.max(box.getWidth(), 1),
+            ($("board").clientHeight - 42) / Math.max(box.getHeight(), 1),
+          ),
+        );
+        const left = Math.max(
+          14,
+          ($("board").clientWidth - box.getWidth() * ws.scale) / 2,
+        );
+        const top = Math.max(
+          22,
+          ($("board").clientHeight - box.getHeight() * ws.scale) / 2,
+        );
+        ws.scroll(left - box.left * ws.scale, top - box.top * ws.scale);
+      }
+      function renderProgram(d) {
+        ws.clear();
+        selected = null;
+        let b = create("start", d);
+        for (const c of orders[d.rules >> 2]) {
+          if ((c === "w" && !(d.rules & 1)) || (c === "d" && !(d.rules & 2)))
+            continue;
+          const n = create(types[c], d);
+          b.nextConnection.connect(n.previousConnection);
+          b = n;
+        }
+        requestAnimationFrame(fit);
+      }
+      function compile() {
+        const d = { ...defaults },
+          stack = [];
+        let b = get("start").getNextBlock();
+        while (b) {
+          if (!b.isEnabled())
+            throw Error("Aktifkan kembali blok yang dinonaktifkan.");
+          stack.push(b.type[0]);
+          for (const k of Object.keys(defaults))
+            if (b.getField(k)) d[k] = Number(b.getFieldValue(k));
+          b = b.getNextBlock();
+        }
+        if (ws.getAllBlocks(false).length !== stack.length + 1)
+          throw Error("Sambungkan semua blok ke Mulai atau hapus blok lepas.");
+        if (!stack.includes("s")) throw Error("Tambahkan blok kecepatan.");
+        if (!stack.includes("w") && !stack.includes("d"))
+          throw Error("Pasang minimal satu blok sensor.");
+        if (new Set(stack).size !== stack.length)
+          throw Error("Cukup satu blok per jenis.");
+        if (d.dry >= d.wet && stack.includes("w") && stack.includes("d"))
+          throw Error("Batas kering harus lebih kecil dari batas basah.");
+        if (!stack.includes("d")) d.dry = 0;
+        if (!stack.includes("w")) d.wet = 4095;
+        if (d.dry >= d.wet)
+          throw Error("Pilih batas basah ≥ 1 dan kering ≤ 4094.");
+        const order = orders.findIndex(
+          (o) =>
+            [...o].filter((c) => stack.includes(c)).join("") === stack.join(""),
+        );
+        d.rules =
+          order * 4 +
+          (stack.includes("w") ? 1 : 0) +
+          (stack.includes("d") ? 2 : 0);
+        return d;
+      }
+      function message(s, err = false) {
+        $("msg").textContent = s;
+        $("msg").className = err ? "error" : "";
+      }
+      function buttons() {
+        all(".save").forEach((b) => (b.disabled = !loaded || !live || saving));
+        all(".reset,[data-add]").forEach(
+          (b) => (b.disabled = !loaded || saving),
+        );
+      }
+      function refresh() {
+        if (!loaded) return;
+        const speed = get("speed")?.getFieldValue("speed");
+        $("rate").disabled = !speed;
+        $("speedLabel").textContent = speed ? speed + "°/s" : "—";
+        if (speed) $("rate").value = speed;
+        $("duration").textContent = speed
+          ? "Gerak 90° ≈ " +
+            (90 / speed).toLocaleString("id-ID", { maximumFractionDigits: 2 }) +
+            " detik"
+          : "Tambahkan blok kecepatan";
+        $("remove").disabled = !selected || !ws.getBlockById(selected);
+        all("[data-add]").forEach((b) => (b.hidden = !!get(b.dataset.add)));
+        try {
+          const d = compile();
+          $("hint").textContent =
+            (d.rules & 3) === 3
+              ? d.wet === d.dry + 1
+                ? "Tanpa zona tahan."
+                : "ADC " +
+                  (d.dry + 1) +
+                  "–" +
+                  (d.wet - 1) +
+                  " mempertahankan target."
+              : "Hanya satu kondisi aktif.";
+          dirty = JSON.stringify(d) !== saved;
+          if (!saving)
+            message(
+              dirty
+                ? "Perubahan belum diterapkan."
+                : "Program tersimpan di ESP32.",
+            );
+        } catch (e) {
+          dirty = true;
+          message(e.message, true);
+        }
+      }
+      ws.addChangeListener((e) => {
+        if (e.type === Blockly.Events.SELECTED && e.newElementId) {
+          const b = ws.getBlockById(e.newElementId);
+          selected = b && b.type !== "start" ? b.id : null;
+        }
+        if (!e.isUiEvent || e.type === Blockly.Events.SELECTED) refresh();
+      });
+      all("[data-add]").forEach(
+        (button) =>
+          (button.onclick = () => {
+            const t = button.dataset.add;
+            if (get(t)) return;
+            tail().nextConnection.connect(
+              create(t, defaults).previousConnection,
+            );
+            requestAnimationFrame(fit);
+          }),
+      );
+      $("remove").onclick = () => {
+        const b = ws.getBlockById(selected);
+        if (b?.isDeletable()) b.dispose(true);
+        selected = null;
+        refresh();
+      };
+      $("rate").oninput = (e) => {
+        get("speed")?.setFieldValue(+e.target.value, "speed");
+        refresh();
+      };
+      $("minus").onclick = () => ws.zoomCenter(-1);
+      $("plus").onclick = () => ws.zoomCenter(1);
+      $("fit").onclick = fit;
+      window.addEventListener("resize", fit);
+      all(".reset").forEach(
+        (b) =>
+          (b.onclick = () => {
+            renderProgram(defaults);
+            refresh();
+          }),
+      );
+      function connection(ok) {
+        live = ok;
+        $("connection").textContent = ok ? "Terhubung" : "Terputus";
+        $("connection").classList.toggle("ok", ok);
+        buttons();
+        if (!ok) {
+          for (const id of ["adc", "angle", "state", "target"])
+            $(id).textContent = "—";
+          $("level").style.width = "0";
+        }
+      }
+      function telemetry(d) {
+        $("device").textContent = d.device + " · " + d.ip;
+        $("adc").textContent = d.adc < 0 ? "—" : d.adc;
+        $("angle").textContent = d.angle + "°";
+        $("target").textContent = "Target " + d.target + "°";
+        $("state").textContent =
+          d.adc < 0
+            ? "—"
+            : d.rules & 1 && d.adc >= d.wet
+              ? "Basah"
+              : d.rules & 2 && d.adc <= d.dry
+                ? "Kering"
+                : "Tahan";
+        $("level").style.width = Math.max(0, (d.adc * 100) / 4095) + "%";
+        const f =
+          d.outside === d.inside
+            ? 0
+            : (d.angle - d.inside) / (d.outside - d.inside);
+        $("line").setAttribute(
+          "transform",
+          "translate(" + (-124 + 172 * Math.min(1, Math.max(0, f))) + " 0)",
+        );
+      }
+      async function request(url, options = {}) {
+        const ctrl = new AbortController(),
+          timer = setTimeout(() => ctrl.abort(), 5500);
+        try {
+          const r = await fetch(url, {
+            ...options,
+            cache: "no-store",
+            signal: ctrl.signal,
+          });
+          if (!r.ok)
+            throw Error("ESP32 menolak permintaan (" + r.status + ").");
+          return await r.json();
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+      async function poll() {
+        try {
+          if (saving) return;
+          const d = await request("/api/status");
+          if (saving) return;
+          connection(true);
+          telemetry(d);
+          if (!loaded) {
+            renderProgram(d);
+            saved = JSON.stringify(compile());
+            loaded = true;
+            refresh();
+            buttons();
+          }
+        } catch (e) {
+          connection(false);
+          if (!loaded)
+            message("Hubungkan WiFi Kotabit lalu buka 192.168.4.1.", true);
+          console.error(e);
+        } finally {
+          setTimeout(poll, 1200);
+        }
+      }
+      all(".save").forEach(
+        (btn) =>
+          (btn.onclick = async () => {
+            if (!live || saving) return;
+            try {
+              const d = compile();
+              saving = true;
+              buttons();
+              message("Menyimpan…");
+              const response = await request("/api/program", {
+                method: "POST",
+                headers: { "X-Kotabit": "studio" },
+                body: new URLSearchParams(d),
+              });
+              saved = JSON.stringify(d);
+              telemetry(response);
+              saving = false;
+              refresh();
+              if (!dirty) message("Tersimpan. Program sedang berjalan.");
+            } catch (e) {
+              message(e.message, true);
+            } finally {
+              saving = false;
+              buttons();
+            }
+          }),
+      );
+      buttons();
+      poll();
+    </script>
+  </body>
+</html>

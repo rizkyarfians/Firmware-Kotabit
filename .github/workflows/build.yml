@@ -11,8 +11,10 @@ jobs:
         with:
           python-version: '3.11'
       - run: pip install platformio==6.1.18
+      - run: g++ -std=c++11 -Itests -Isrc tests/motion.cpp -o /tmp/motion && /tmp/motion
       - run: pio run
       - uses: actions/upload-artifact@v4
         with:
           name: kotabit-ota
           path: .pio/build/*/firmware.bin
+
