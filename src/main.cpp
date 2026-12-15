@@ -29,7 +29,12 @@ String credential(const char* key) {
 void setupPortal() {
   portal = true;
   WiFi.mode(WIFI_AP);
+  // Bench testing only. Leave stored setup and OTA credentials untouched.
+#ifdef KOTABIT_TEST_AP
+  String password = "kotabit1";
+#else
   String password = credential("setup");
+#endif
   if (!password.length() || !WiFi.softAP(device.c_str(), password.c_str())) {
     Serial.println("AP failed");
     return;
@@ -170,6 +175,18 @@ void loop() {
     while (digitalRead(9) == LOW) delay(10);
     ESP.restart();
   }
+  static uint32_t lastStatus = 0;
+  if (now - lastStatus >= 10000) {
+    lastStatus = now;
+    if (portal) {
+      Serial.printf("[SETUP] SSID=%s IP=%s clients=%u uptime=%lus\n",
+                    device.c_str(), WiFi.softAPIP().toString().c_str(),
+                    (unsigned)WiFi.softAPgetStationNum(), (unsigned long)(now / 1000));
+    } else {
+      Serial.printf("[WiFi] %s IP=%s\n", WiFi.status() == WL_CONNECTED ? "connected" : "offline",
+                    WiFi.localIP().toString().c_str());
+    }
+  }
   if (portal) {
     dns.processNextRequest();
     http.handleClient();
@@ -193,6 +210,6 @@ void loop() {
       WiFi.reconnect();
     }
   }
-  if (!writing && !restartAt) UserProgram::tick(now);
+  if (!writing && !restartAt) UserProgram::tick(now, !portal);
   delay(1);
 }

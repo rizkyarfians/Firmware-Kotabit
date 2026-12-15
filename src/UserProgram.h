@@ -24,7 +24,7 @@ inline void begin() {
   writeAngle(angle);
 }
 
-inline void tick(uint32_t now) {
+inline void tick(uint32_t now, bool logSensor = true) {
   if (adc < 0 || now - sampledAt >= 300) {
     sampledAt = now;
     uint32_t sum = 0;
@@ -32,8 +32,12 @@ inline void tick(uint32_t now) {
     adc = sum / 16;
     if (adc >= wet) target = inside;
     else if (adc <= dry) target = outside;
-    Serial.printf("ADC=%d angle=%d target=%d (%s)\n", adc, angle, target,
-                  target == inside ? "masuk" : "keluar");
+    static uint32_t lastLog = 0;
+    if (logSensor && now - lastLog >= 2000) {
+      lastLog = now;
+      Serial.printf("ADC=%d angle=%d target=%d (%s)\n", adc, angle, target,
+                    target == inside ? "masuk" : "keluar");
+    }
   }
   if (angle != target && now - movedAt >= 15) {
     movedAt = now;
@@ -44,6 +48,6 @@ inline void tick(uint32_t now) {
 #else
 constexpr auto name = "core";
 inline void begin() {}
-inline void tick(uint32_t) {}
+inline void tick(uint32_t, bool = true) {}
 #endif
 }
