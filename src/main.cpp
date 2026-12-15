@@ -175,6 +175,18 @@ void loop() {
     while (digitalRead(9) == LOW) delay(10);
     ESP.restart();
   }
+  static uint32_t lastStatus = 0;
+  if (now - lastStatus >= 10000) {
+    lastStatus = now;
+    if (portal) {
+      Serial.printf("[SETUP] SSID=%s IP=%s clients=%u uptime=%lus\n",
+                    device.c_str(), WiFi.softAPIP().toString().c_str(),
+                    (unsigned)WiFi.softAPgetStationNum(), (unsigned long)(now / 1000));
+    } else {
+      Serial.printf("[WiFi] %s IP=%s\n", WiFi.status() == WL_CONNECTED ? "connected" : "offline",
+                    WiFi.localIP().toString().c_str());
+    }
+  }
   if (portal) {
     dns.processNextRequest();
     http.handleClient();
@@ -198,6 +210,6 @@ void loop() {
       WiFi.reconnect();
     }
   }
-  if (!writing && !restartAt) UserProgram::tick(now);
+  if (!writing && !restartAt) UserProgram::tick(now, !portal);
   delay(1);
 }
